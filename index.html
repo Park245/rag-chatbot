@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG 운동 안내 챗봇</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      max-width: 600px;
+      margin: 60px auto;
+      padding: 0 16px;
+    }
+    h1 { font-size: 1.6rem; }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 10px;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      padding: 10px 18px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h1>RAG 운동 안내 챗봇</h1>
+  <form id="chat-form">
+    <input type="text" id="question" placeholder="운동에 대해 궁금한 점을 입력하세요" required>
+    <button type="submit">보내기</button>
+  </form>
+
+  <script>
+    document.getElementById("chat-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const input = document.getElementById("question");
+      console.log("질문:", input.value);
+      input.value = "";
+    });
+  </script>
+</body>
+</html>
