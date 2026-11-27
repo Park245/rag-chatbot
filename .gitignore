@@ -1,0 +1,6 @@
+backend/*.zip
+infra/.api_id
+.env
+*.pem
+.aws/
+credentials*

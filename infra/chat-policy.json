@@ -1,0 +1,49 @@
+{
+ "Version": "2012-10-17",
+ "Statement": [
+  {
+   "Sid": "Embed",
+   "Effect": "Allow",
+   "Action": "bedrock:InvokeModel",
+   "Resource": "arn:aws:bedrock:ap-northeast-2::foundation-model/amazon.titan-embed-text-v2:0"
+  },
+  {
+   "Sid": "ClaudeHaiku",
+   "Effect": "Allow",
+   "Action": "bedrock:InvokeModel",
+   "Resource": [
+    "arn:aws:bedrock:ap-northeast-2:888913588218:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+    "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+   ]
+  },
+  {
+   "Sid": "SearchVectors",
+   "Effect": "Allow",
+   "Action": [
+    "s3vectors:QueryVectors",
+    "s3vectors:GetVectors"
+   ],
+   "Resource": "arn:aws:s3vectors:ap-northeast-2:888913588218:bucket/park245-rag-vectors/index/exercise-docs"
+  },
+  {
+   "Sid": "History",
+   "Effect": "Allow",
+   "Action": [
+    "dynamodb:PutItem",
+    "dynamodb:Query"
+   ],
+   "Resource": "arn:aws:dynamodb:ap-northeast-2:888913588218:table/RagChatHistory"
+  },
+  {
+   "Sid": "Logs",
+   "Effect": "Allow",
+   "Action": [
+    "logs:CreateLogGroup",
+    "logs:CreateLogStream",
+    "logs:PutLogEvents"
+   ],
+   "Resource": "arn:aws:logs:ap-northeast-2:888913588218:log-group:/aws/lambda/rag-chat*"
+  }
+ ]
+}

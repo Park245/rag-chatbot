@@ -5,47 +5,167 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RAG 운동 안내 챗봇</title>
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-      max-width: 600px;
-      margin: 60px auto;
-      padding: 0 16px;
-    }
-    h1 { font-size: 1.6rem; }
-    form { display: flex; gap: 8px; }
-    input {
-      flex: 1;
-      padding: 10px;
-      font-size: 1rem;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-    }
-    button {
-      padding: 10px 18px;
-      font-size: 1rem;
-      border: none;
-      border-radius: 6px;
-      background: #2563eb;
-      color: #fff;
-      cursor: pointer;
-    }
-    button:hover { background: #1d4ed8; }
+    :root { --blue: #2563eb; --line: #e5e7eb; --muted: #6b7280; --bg: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+           margin: 0; background: var(--bg); color: #111827; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 16px; display: flex; flex-direction: column; min-height: 100vh; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+    .cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .cats button { border: 1px solid var(--blue); background: #fff; color: var(--blue); padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: .95rem; }
+    .cats button.on { background: var(--blue); color: #fff; }
+    .suggest { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; min-height: 30px; }
+    .suggest button { border: 1px dashed #93c5fd; background: #eff6ff; color: #1e3a8a; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: .85rem; }
+    #chat { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; overflow-y: auto; min-height: 360px; }
+    .msg { display: flex; margin: 10px 0; }
+    .msg.user { justify-content: flex-end; }
+    .bubble { max-width: 82%; padding: 10px 14px; border-radius: 14px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; }
+    .user .bubble { background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+    .bot .bubble { background: #f1f5f9; border-bottom-left-radius: 4px; }
+    .bot .bubble.warn { background: #fff7ed; border: 1px solid #fdba74; }
+    .safety { margin-top: 8px; font-size: .85rem; color: #b45309; font-weight: 600; }
+    .sources { margin-top: 10px; display: grid; gap: 8px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .85rem; white-space: normal; }
+    .card .t { font-weight: 700; }
+    .card .m { color: var(--muted); }
+    .card .q { margin: 4px 0; padding-left: 8px; border-left: 3px solid #93c5fd; color: #374151; }
+    .tag { display: inline-block; font-size: .75rem; padding: 1px 6px; border-radius: 6px; background: #e0e7ff; color: #3730a3; margin-left: 4px; }
+    .tag.virtual { background: #fef3c7; color: #92400e; }
+    form { display: flex; gap: 8px; margin-top: 12px; }
+    textarea { flex: 1; padding: 10px; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; resize: none; height: 52px; }
+    form button { padding: 0 20px; font-size: 1rem; border: none; border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; }
+    form button:disabled { opacity: .5; cursor: default; }
+    .meta { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+    .notice { font-size: .8rem; color: var(--muted); margin-top: 10px; text-align: center; }
+    .err { color: #dc2626; }
   </style>
 </head>
 <body>
+<div class="wrap">
   <h1>RAG 운동 안내 챗봇</h1>
-  <form id="chat-form">
-    <input type="text" id="question" placeholder="운동에 대해 궁금한 점을 입력하세요" required>
-    <button type="submit">보내기</button>
-  </form>
+  <p class="sub">등록된 공개 자료를 근거로 운동, 회복, 식단, 자세 질문에 답하고 출처를 보여줍니다.</p>
 
-  <script>
-    document.getElementById("chat-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      const input = document.getElementById("question");
-      console.log("질문:", input.value);
-      input.value = "";
+  <div class="cats" id="cats">
+    <button data-cat="" class="on">전체</button>
+    <button data-cat="운동">운동</button>
+    <button data-cat="회복">회복</button>
+    <button data-cat="식단">식단</button>
+    <button data-cat="자세">자세</button>
+  </div>
+  <div class="suggest" id="suggest"></div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <form id="chat-form">
+    <textarea id="question" maxlength="500" placeholder="운동에 대해 궁금한 점을 입력하세요 (500자 이내)"></textarea>
+    <button type="submit" id="send">보내기</button>
+  </form>
+  <div class="meta"><span id="err" class="err"></span><span id="count">0 / 500</span></div>
+  <p class="notice">이 챗봇의 안내는 진단과 처방이 아니며 전문가 상담이 필요합니다. 개인 건강 정보는 입력하지 마세요.</p>
+</div>
+
+<script>
+  const API = "/api/chat";
+  const SUGGEST = {
+    "": ["운동 후 근육통이 이틀째인데 쉬어도 되나요?", "운동하는 사람은 단백질을 하루에 얼마나 먹어야 하나요?"],
+    "운동": ["운동을 처음 시작하면 일주일에 얼마나 해야 하나요?", "근력운동은 몇 회, 몇 세트가 적당한가요?"],
+    "회복": ["운동 후 근육통이 이틀째인데 쉬어도 되나요?", "잠이 근육 회복에 영향을 주나요?"],
+    "식단": ["운동 후 단백질은 언제 먹는 게 좋나요?", "단백질 보충제를 꼭 먹어야 하나요?"],
+    "자세": ["준비운동과 정리운동은 얼마나 해야 하나요?", "운동기구는 어떻게 사용해야 안전한가요?"]
+  };
+  let category = "";
+  let sessionId = "";
+  try { sessionId = sessionStorage.getItem("ragSession") || ""; } catch (e) {}
+  if (!sessionId) {
+    sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2));
+    try { sessionStorage.setItem("ragSession", sessionId); } catch (e) {}
+  }
+
+  const chat = document.getElementById("chat");
+  const q = document.getElementById("question");
+  const send = document.getElementById("send");
+  const err = document.getElementById("err");
+
+  function renderSuggest() {
+    const box = document.getElementById("suggest");
+    box.innerHTML = "";
+    SUGGEST[category].forEach(text => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text;
+      b.onclick = () => { q.value = text; updateCount(); ask(); };
+      box.appendChild(b);
     });
-  </script>
+  }
+  document.querySelectorAll("#cats button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#cats button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); category = b.dataset.cat; renderSuggest();
+  }));
+
+  function addMsg(role, text) {
+    const row = document.createElement("div"); row.className = "msg " + role;
+    const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.textContent = text;
+    row.appendChild(bubble); chat.appendChild(row); chat.scrollTop = chat.scrollHeight;
+    return bubble;
+  }
+
+  function addSources(bubble, sources) {
+    if (!sources.length) return;
+    const box = document.createElement("div"); box.className = "sources";
+    sources.forEach(s => {
+      const c = document.createElement("div"); c.className = "card";
+      const t = document.createElement("div"); t.className = "t"; t.textContent = s.title;
+      const tag = document.createElement("span"); tag.className = "tag" + (s.docType === "가상 문서" ? " virtual" : "");
+      tag.textContent = s.docType; t.appendChild(tag);
+      const m = document.createElement("div"); m.className = "m"; m.textContent = s.publisher + (s.year ? ", " + s.year : "");
+      const qd = document.createElement("div"); qd.className = "q"; qd.textContent = "근거: " + s.quote;
+      c.append(t, m, qd);
+      if (s.basis) {
+        const bs = document.createElement("div"); bs.className = "m"; bs.textContent = "근거 자료: " + s.basis;
+        c.appendChild(bs);
+      }
+      if (s.url) {
+        const a = document.createElement("a"); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "원문 보기";
+        c.appendChild(a);
+      }
+      box.appendChild(c);
+    });
+    bubble.appendChild(box);
+  }
+
+  async function ask() {
+    const text = q.value.trim();
+    err.textContent = "";
+    if (!text) { err.textContent = "질문을 입력해 주세요."; return; }
+    if (text.length > 500) { err.textContent = "질문은 500자 이내로 입력해 주세요."; return; }
+    addMsg("user", text);
+    q.value = ""; updateCount(); send.disabled = true;
+    const wait = addMsg("bot", "답변 생성 중...");
+    try {
+      const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text, category, sessionId }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "요청을 처리하지 못했습니다.");
+      wait.textContent = data.answer;
+      if (data.insufficient) wait.classList.add("warn");
+      addSources(wait, data.sources || []);
+      if (data.safety || data.insufficient) {
+        const s = document.createElement("div"); s.className = "safety"; s.textContent = data.safetyNotice;
+        wait.appendChild(s);
+      }
+    } catch (e) {
+      wait.textContent = "오류: " + e.message + " 잠시 후 다시 시도해 주세요.";
+      wait.classList.add("warn");
+    } finally {
+      send.disabled = false; chat.scrollTop = chat.scrollHeight;
+    }
+  }
+
+  function updateCount() { document.getElementById("count").textContent = q.value.length + " / 500"; }
+  q.addEventListener("input", updateCount);
+  q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+  document.getElementById("chat-form").addEventListener("submit", e => { e.preventDefault(); ask(); });
+  renderSuggest();
+</script>
 </body>
 </html>

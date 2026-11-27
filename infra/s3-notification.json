@@ -1,0 +1,1 @@
+{"LambdaFunctionConfigurations":[{"Id":"ingest-docs","LambdaFunctionArn":"arn:aws:lambda:ap-northeast-2:888913588218:function:rag-ingest","Events":["s3:ObjectCreated:*","s3:ObjectRemoved:*"],"Filter":{"Key":{"FilterRules":[{"Name":"prefix","Value":"docs/"},{"Name":"suffix","Value":".md"}]}}}]}
